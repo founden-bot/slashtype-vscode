@@ -1,0 +1,145 @@
+/**
+ * Verifies Slashtype for VS Code, Cursor & Windsurf:
+ *   1. Privacy static audit (never calls workspace.findFiles or workspace.openTextDocument; uses SecretStorage)
+ *   2. Core matching tests (ignores URLs & paths like https://x.com/pr and src/review.ts; matches word-start /pr)
+ *   3. Mock VS Code host E2E test (activates extension, tests CompletionItemProvider, Insert & New Snippet commands)
+ *   4. Built .vsix archive structural verification
+ */
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import Module from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "../..");
+
+// 1. Privacy audit
+const extSrc = readFileSync(join(here, "src/extension.js"), "utf8");
+for (const forbidden of ["findFiles(", "openTextDocument(", "onDidChangeTextDocument(", "fs.readFile"]) {
+  assert(!extSrc.includes(forbidden), `Privacy violation: extension.js must not call ${forbidden}`);
+}
+assert(extSrc.includes("context.secrets"), "extension.js must store app keys in VS Code SecretStorage");
+console.log("PASS privacy static audit");
+
+// 2. Core matching & placeholder tests
+const core = require(join(here, "src/core.js"));
+assert.equal(core.matchingSnippets("https://slashtype.co/pr", core.STARTERS).matches.length, 0, "must not trigger inside URLs");
+assert.equal(core.matchingSnippets("src/components/review", core.STARTERS).matches.length, 0, "must not trigger inside file paths");
+assert.equal(core.matchingSnippets("/pr", core.STARTERS).matches.length, 1, "must match /pr at line start");
+assert.equal(core.matchingSnippets("Notes: /rev", core.STARTERS).matches.length, 1, "must match /review after space");
+const expanded = core.expandPlaceholders("File: {filename} | Clip: {clipboard} | Sel: {selection}", {
+  filename: "billing.ts",
+  clipboard: "abc",
+  selection: "xyz",
+});
+assert.equal(expanded, "File: billing.ts | Clip: abc | Sel: xyz");
+console.log("PASS core matching (URL/path safety) & placeholder tests");
+
+// 3. Mock VS Code host E2E test
+const registeredCommands = new Map();
+let completionProvider = null;
+const edits = [];
+const mockVscode = {
+  StatusBarAlignment: { Right: 2 },
+  CompletionItemKind: { Snippet: 15 },
+  ProgressLocation: { Notification: 15 },
+  Range: class {
+    constructor(sl, sc, el, ec) { Object.assign(this, { sl, sc, el, ec }); }
+  },
+  CompletionItem: class {
+    constructor(label, kind) { this.label = label; this.kind = kind; }
+  },
+  MarkdownString: class {
+    constructor(value) { this.value = value; }
+  },
+  Uri: { parse: (u) => ({ toString: () => u }) },
+  workspace: {
+    getConfiguration: () => ({ get: (_k, def) => def }),
+  },
+  languages: {
+    registerCompletionItemProvider: (_sel, prov) => {
+      completionProvider = prov;
+      return { dispose() {} };
+    },
+  },
+  commands: {
+    registerCommand: (id, fn) => {
+      registeredCommands.set(id, fn);
+      return { dispose() {} };
+    },
+    executeCommand: () => {},
+  },
+  env: {
+    clipboard: { readText: async () => "CLIP", writeText: async () => {} },
+    openExternal: async () => true,
+  },
+  window: {
+    activeTextEditor: {
+      document: { fileName: "/repo/src/billing.ts", getText: () => "selected text" },
+      selection: { isEmpty: false },
+      edit: async (cb) => { cb({ replace: (_s, txt) => edits.push(txt) }); },
+    },
+    createStatusBarItem: () => ({ show() {}, dispose() {} }),
+    showQuickPick: async (picks) => picks[0],
+    showInputBox: async ({ prompt }) => (prompt.includes("Keyword") ? "hello" : "Greeting"),
+    showInformationMessage: () => {},
+    showWarningMessage: () => {},
+    showErrorMessage: () => {},
+  },
+};
+
+const origLoad = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request === "vscode") return mockVscode;
+  return origLoad.apply(this, arguments);
+};
+const ext = require(join(here, "dist/extension.js"));
+Module._load = origLoad;
+
+const store = new Map();
+const secrets = new Map();
+const mockContext = {
+  subscriptions: [],
+  globalState: { get: (k) => store.get(k), update: async (k, v) => { store.set(k, v); } },
+  secrets: { get: async (k) => secrets.get(k), store: async (k, v) => { secrets.set(k, v); }, delete: async (k) => { secrets.delete(k); } },
+};
+ext.activate(mockContext);
+
+assert.equal(registeredCommands.size, 6, "expected 6 registered commands");
+assert(completionProvider, "expected CompletionItemProvider registered");
+
+const mockDoc = {
+  fileName: "/repo/src/billing.ts",
+  lineAt: () => ({ text: "  /rev" }),
+};
+const items = completionProvider.provideCompletionItems(mockDoc, { line: 0, character: 6 });
+assert.equal(items.length, 1, "expected 1 completion for '  /rev'");
+assert.equal(items[0].label, "/review");
+assert(items[0].insertText.includes("billing.ts"), "expected {filename} expanded in completion");
+
+await registeredCommands.get("slashtype.insertSnippet")();
+assert.equal(edits.length, 1, "expected insertSnippet to edit active document");
+
+await registeredCommands.get("slashtype.newSnippet")();
+assert(store.get("slashtype.ownSnippets.v1").some((s) => s.keyword === "/hello" && s.text === "selected text"), "expected selection saved as /hello");
+
+for (const d of mockContext.subscriptions) {
+  if (d && typeof d.dispose === "function") d.dispose();
+}
+console.log("PASS mock VS Code host E2E (activation, CompletionItemProvider, Insert & Save Selection)");
+
+// 4. Verify built .vsix archive structure
+const release = JSON.parse(readFileSync(join(root, "apps/shared/data/vscode-release.json"), "utf8"));
+const vsixPath = join(root, "apps/app/public/download/vscode", release.file);
+const names = JSON.parse(
+  execFileSync("python3", ["-c", `import zipfile,json; z=zipfile.ZipFile(${JSON.stringify(vsixPath)}); print(json.dumps(z.namelist()))`], { encoding: "utf8" }),
+);
+for (const reqFile of ["[Content_Types].xml", "extension.vsixmanifest", "extension/package.json", "extension/dist/extension.js", "extension/dist/core.js", "extension/icon.png", "extension/README.md", "extension/LICENSE"]) {
+  assert(names.includes(reqFile), `.vsix missing required entry: ${reqFile}`);
+}
+console.log(`PASS .vsix archive audit (${release.file}, ${release.bytes} bytes)`);
+console.log("ALL VSCODE EXTENSION TESTS PASSED");

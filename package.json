@@ -1,0 +1,80 @@
+{
+  "name": "slashtype",
+  "displayName": "Slashtype: Text Expander & Snippets",
+  "description": "Expand /keyword snippets inline across VS Code, Cursor, and Windsurf — synced with your Mac, Windows, Slack, email, and browser library.",
+  "version": "1.0.0",
+  "publisher": "slashtype",
+  "license": "MIT",
+  "homepage": "https://slashtype.co/vscode",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/founden-bot/slashtype-vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/founden-bot/slashtype-vscode/issues"
+  },
+  "icon": "icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Snippets",
+    "Other"
+  ],
+  "keywords": [
+    "text expander",
+    "snippets",
+    "templates",
+    "cursor",
+    "windsurf",
+    "macros",
+    "slashtype"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "slashtype.insertSnippet",
+        "title": "Slashtype: Insert Snippet"
+      },
+      {
+        "command": "slashtype.newSnippet",
+        "title": "Slashtype: Save Selection or New Snippet"
+      },
+      {
+        "command": "slashtype.connectLibrary",
+        "title": "Slashtype: Connect Library"
+      },
+      {
+        "command": "slashtype.syncLibrary",
+        "title": "Slashtype: Sync Library Now"
+      },
+      {
+        "command": "slashtype.disconnectLibrary",
+        "title": "Slashtype: Disconnect Library"
+      },
+      {
+        "command": "slashtype.openLibrary",
+        "title": "Slashtype: Open Web Library"
+      }
+    ],
+    "configuration": {
+      "title": "Slashtype",
+      "properties": {
+        "slashtype.enableInlineCompletion": {
+          "type": "boolean",
+          "default": true,
+          "description": "Suggest Slashtype /keyword snippets inline as you type in any file."
+        },
+        "slashtype.apiBase": {
+          "type": "string",
+          "default": "https://slashtype.co",
+          "description": "Slashtype API base URL."
+        }
+      }
+    }
+  }
+}
