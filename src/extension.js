@@ -281,7 +281,7 @@ function activate(context) {
         await vscode.window.withProgress(
           {
             location: vscode.ProgressLocation.Notification,
-            title: `Slashtype: approve pairing code ${data.code} in your browser...`,
+            title: `Slashtype: type ${data.code} in your browser to connect...`,
             cancellable: true,
           },
           async (_progress, token) => {
