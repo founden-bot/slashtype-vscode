@@ -33,3 +33,7 @@ Or open the Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`) → **Extensions: I
 - Never logs keystrokes.
 - Stores your read-and-add library key in VS Code's OS-backed `SecretStorage` (never plaintext in `settings.json`).
 - Full security & privacy details: [slashtype.co/security](https://slashtype.co/security).
+
+## Sync Across Every Device & Team Tool
+
+One Slashtype library syncs across VS Code, Cursor, Windsurf, [Mac](https://slashtype.co), [Windows](https://slashtype.co/windows), [Edge & Firefox](https://slashtype.co/browser-extension), [Slack](https://slashtype.co/slack), [Zendesk](https://slashtype.co/zendesk), [Crisp](https://slashtype.co/crisp), [Intercom](https://slashtype.co/intercom), [Front](https://slashtype.co/front), [Help Scout](https://slashtype.co/helpscout), [Missive](https://slashtype.co/missive), [Pipedrive](https://slashtype.co/pipedrive), and [Trello](https://slashtype.co/trello).
