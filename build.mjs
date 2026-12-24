@@ -69,66 +69,12 @@ render_slash_png(512, ${JSON.stringify(join(attachOut, "icon-512.png"))})
 `,
 ]);
 
-const contentTypesXml = `<?xml version="1.0" encoding="utf-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension=".json" ContentType="application/json"/>
-  <Default Extension=".js" ContentType="application/javascript"/>
-  <Default Extension=".md" ContentType="text/markdown"/>
-  <Default Extension=".png" ContentType="image/png"/>
-  <Default Extension=".vsixmanifest" ContentType="text/xml"/>
-  <Default Extension=".txt" ContentType="text/plain"/>
-</Types>
-`;
-
-const vsixManifest = `<?xml version="1.0" encoding="utf-8"?>
-<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
-  <Metadata>
-    <Identity Language="en-US" Id="${pkg.name}" Version="${version}" Publisher="${pkg.publisher}"/>
-    <DisplayName>${pkg.displayName.replace(/&/g, "&amp;")}</DisplayName>
-    <Description xml:space="preserve">${pkg.description.replace(/&/g, "&amp;")}</Description>
-    <Tags>${pkg.keywords.join(",")}</Tags>
-    <Categories>${pkg.categories.join(",")}</Categories>
-    <GalleryFlags>Public</GalleryFlags>
-    <Properties>
-      <Property Id="Microsoft.VisualStudio.Code.Engine" Value="${pkg.engines.vscode}"/>
-      <Property Id="Microsoft.VisualStudio.Code.ExtensionDependencies" Value=""/>
-      <Property Id="Microsoft.VisualStudio.Code.ExtensionPack" Value=""/>
-      <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="ui,workspace"/>
-      <Property Id="Microsoft.VisualStudio.Services.Links.Home" Value="${pkg.homepage}"/>
-      <Property Id="Microsoft.VisualStudio.Services.Links.Source" Value="${pkg.repository.url}"/>
-      <Property Id="Microsoft.VisualStudio.Services.Links.Support" Value="${pkg.bugs.url}"/>
-    </Properties>
-    <License>extension/LICENSE</License>
-    <Icon>extension/icon.png</Icon>
-  </Metadata>
-  <Installation>
-    <InstallationTarget Id="Microsoft.VisualStudio.Code"/>
-  </Installation>
-  <Dependencies/>
-  <Assets>
-    <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/>
-    <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true"/>
-    <Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE" Addressable="true"/>
-    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/icon.png" Addressable="true"/>
-  </Assets>
-</PackageManifest>
-`;
-
 const vsixPath = join(publicOut, fileName);
 
-execFileSync("python3", [
-  "-c",
-  `
-import zipfile, os
-out_path = ${JSON.stringify(vsixPath)}
-here = ${JSON.stringify(here)}
-with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-    zf.writestr("[Content_Types].xml", ${JSON.stringify(contentTypesXml)})
-    zf.writestr("extension.vsixmanifest", ${JSON.stringify(vsixManifest)})
-    for rel in ["package.json", "README.md", "LICENSE", "icon.png", "dist/core.js", "dist/extension.js"]:
-        zf.write(os.path.join(here, rel), "extension/" + rel)
-`,
-]);
+// Microsoft's own packager, so the Marketplace takes the file. Our hand-written archive was refused on 24 Dec 2026: it held
+// "extension/LICENSE", and a package part with no file extension has no content type (vsce stores it as LICENSE.txt).
+// What goes in is package.json's "files".
+execFileSync("npx", ["-y", "@vscode/vsce@4.1.1", "package", "--no-dependencies", "--out", vsixPath], { cwd: here, stdio: ["ignore", "ignore", "inherit"] });
 
 const bytes = statSync(vsixPath).size;
 const sha256 = createHash("sha256").update(readFileSync(vsixPath)).digest("hex");

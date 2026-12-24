@@ -1,8 +1,8 @@
 {
   "name": "slashtype",
   "displayName": "Slashtype: Text Expander & Snippets",
-  "description": "Expand /keyword snippets inline across VS Code, Cursor, and Windsurf — synced with your Mac, Windows, Slack, email, and browser library.",
-  "version": "1.0.0",
+  "description": "Expand /keyword snippets inline in VS Code, Cursor and Windsurf, from the same library as your Mac, Windows PC, Slack, email and browser.",
+  "version": "1.0.1",
   "publisher": "slashtype",
   "license": "MIT",
   "homepage": "https://slashtype.co/vscode",
@@ -34,6 +34,14 @@
     "onStartupFinished"
   ],
   "main": "./dist/extension.js",
+  "files": [
+    "dist/core.js",
+    "dist/extension.js",
+    "icon.png",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "contributes": {
     "commands": [
       {

@@ -1,0 +1,26 @@
+# Installs the packaged .vsix in a real VS Code and types into it (real/run.mjs). In the public repository this file is
+# .github/workflows/real.yml.
+name: real
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  vscode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [stable, 1.85.0]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xdotool openbox imagemagick x11-xserver-utils
+      - run: npm install --no-save --no-package-lock @vscode/test-electron@4.0.0
+      - run: xvfb-run -a -s "-screen 0 1280x800x24" bash -c 'openbox & sleep 1; node real/run.mjs dist/Slashtype.vsix ${{ matrix.version }}'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.version }}", path: shots, if-no-files-found: ignore }

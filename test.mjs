@@ -53,6 +53,12 @@ const mockVscode = {
   CompletionItem: class {
     constructor(label, kind) { this.label = label; this.kind = kind; }
   },
+  SnippetString: class {
+    constructor() { this.value = ""; }
+    appendText(t) { this.value += t.replace(/[\\$}]/g, "\\$&"); return this; }
+    appendVariable(name, def) { this.value += "${" + name + ":" + def + "}"; return this; }
+    appendTabstop(n) { this.value += "$" + n; return this; }
+  },
   MarkdownString: class {
     constructor(value) { this.value = value; }
   },
@@ -119,7 +125,7 @@ const mockDoc = {
 const items = completionProvider.provideCompletionItems(mockDoc, { line: 0, character: 6 });
 assert.equal(items.length, 1, "expected 1 completion for '  /rev'");
 assert.equal(items[0].label, "/review");
-assert(items[0].insertText.includes("billing.ts"), "expected {filename} expanded in completion");
+assert(items[0].insertText.value.includes("billing.ts"), "expected {filename} expanded in completion");
 
 await registeredCommands.get("slashtype.insertSnippet")();
 assert.equal(edits.length, 1, "expected insertSnippet to edit active document");
@@ -138,7 +144,7 @@ const vsixPath = join(root, "apps/app/public/download/vscode", release.file);
 const names = JSON.parse(
   execFileSync("python3", ["-c", `import zipfile,json; z=zipfile.ZipFile(${JSON.stringify(vsixPath)}); print(json.dumps(z.namelist()))`], { encoding: "utf8" }),
 );
-for (const reqFile of ["[Content_Types].xml", "extension.vsixmanifest", "extension/package.json", "extension/dist/extension.js", "extension/dist/core.js", "extension/icon.png", "extension/README.md", "extension/LICENSE"]) {
+for (const reqFile of ["[Content_Types].xml", "extension.vsixmanifest", "extension/package.json", "extension/dist/extension.js", "extension/dist/core.js", "extension/icon.png", "extension/readme.md", "extension/changelog.md", "extension/LICENSE.txt"]) {
   assert(names.includes(reqFile), `.vsix missing required entry: ${reqFile}`);
 }
 console.log(`PASS .vsix archive audit (${release.file}, ${release.bytes} bytes)`);

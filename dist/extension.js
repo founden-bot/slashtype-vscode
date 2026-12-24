@@ -128,6 +128,23 @@ function activate(context) {
     return expandPlaceholders(raw, { filename, clipboard, selection });
   }
 
+  /** A snippet accepted while typing. The clipboard and the cursor's place are left to the editor, which fills them in when
+   *  the snippet goes in: a list of offers is made at every "/", and none of them may read the clipboard. */
+  function asTyped(raw, filename) {
+    const snippet = new vscode.SnippetString();
+    let placed = false;
+    for (const part of String(raw || "").split(/(\{clipboard\}|\{cursor\})/i)) {
+      const token = part.toLowerCase();
+      if (token === "{clipboard}") snippet.appendVariable("CLIPBOARD", "");
+      else if (token !== "{cursor}") snippet.appendText(expandPlaceholders(part, { filename }));
+      else if (!placed) {
+        snippet.appendTabstop(0);
+        placed = true;
+      }
+    }
+    return snippet;
+  }
+
   // 1. Inline /keyword CompletionItemProvider across all files
   const completionProvider = vscode.languages.registerCompletionItemProvider(
     { scheme: "*" },
@@ -142,8 +159,8 @@ function activate(context) {
         return matches.slice(0, 40).map((s) => {
           const item = new vscode.CompletionItem(s.keyword, vscode.CompletionItemKind.Snippet);
           item.detail = s.name ? `Slashtype · ${s.name}` : "Slashtype snippet";
-          const expanded = expandPlaceholders(s.text, { filename });
-          item.insertText = expanded;
+          const expanded = expandPlaceholders(s.text, { filename, clipboard: "{clipboard}" });
+          item.insertText = asTyped(s.text, filename);
           item.range = replaceRange;
           item.filterText = s.keyword;
           item.documentation = new vscode.MarkdownString("```\n" + expanded.slice(0, 400) + "\n```");
