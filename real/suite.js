@@ -50,7 +50,17 @@ exports.run = async () => {
     console.log(`PASS /pr accepted while typing in ${language}`);
   }
 
-  let editor = await sheet("", "plaintext");
+  // The picture of the store page and slashtype.co/vscode (media/offers.png): the offers, with what the first one puts in.
+  let editor = await sheet("# Release 2.4: billing webhook retries\n\n", "markdown");
+  press("ctrl+End");
+  type("/");
+  await wait(1500);
+  await vscode.commands.executeCommand("toggleSuggestionDetails");
+  await wait(1200);
+  shot("store");
+  press("Escape"); press("Escape");
+
+  editor = await sheet("", "plaintext");
   type("see https://example.com/pr now");
   await wait(800);
   assert.equal(editor.document.getText(), "see https://example.com/pr now");

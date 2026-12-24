@@ -2,6 +2,8 @@
 
 Expand `/keyword` text snippets inline inside **VS Code, Cursor, Windsurf, Positron, and VSCodium** on macOS, Windows, and Linux, from the same library as your Mac, Windows PC, Slack, Gmail, Outlook, and browser.
 
+![Typing a slash in VS Code lists the snippets, with the text each one puts in](https://raw.githubusercontent.com/founden-bot/slashtype-vscode/main/media/offers.png)
+
 ## Features
 
 - **Inline `/keyword` autocomplete** in any file (Markdown, TypeScript, Python, SQL, Git commits, PR templates) without triggering inside URLs or file paths.
