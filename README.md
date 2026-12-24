@@ -24,3 +24,7 @@ Expand `/keyword` text snippets inline inside **VS Code, Cursor, Windsurf, Posit
 - Never logs keystrokes.
 - Stores your read-and-add library key in VS Code's OS-backed `SecretStorage` (never plaintext in `settings.json`).
 - Full security & privacy details: [slashtype.co/security](https://slashtype.co/security).
+
+## Sync Across Every Editor & Desktop
+
+One Slashtype library ($39 once for up to 5 computers, or $240/year flat for 25-computer teams) syncs across [macOS](https://slashtype.co), [Windows](https://slashtype.co/windows), [VS Code / Cursor / Windsurf](https://marketplace.visualstudio.com/items?itemName=slashtype.slashtype), [JetBrains IDEs](https://slashtype.co/jetbrains), [Sublime Text](https://slashtype.co/sublime), [Neovim](https://slashtype.co/neovim), [Emacs](https://slashtype.co/emacs), [Slack](https://slashtype.co/slack), [Zendesk](https://slashtype.co/zendesk), [Intercom](https://slashtype.co/intercom), and [Gmail / Outlook](https://slashtype.co/outlook).
