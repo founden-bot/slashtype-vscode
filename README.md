@@ -31,3 +31,10 @@ One Slashtype library ($39 once for up to 5 computers, $99/year flat for 10-comp
 - **Obsidian (Desktop & Mobile):** [founden-bot/slashtype-obsidian](https://github.com/founden-bot/slashtype-obsidian) ([slashtype.co/obsidian](https://slashtype.co/obsidian))
 - **Logseq:** [founden-bot/slashtype-logseq](https://github.com/founden-bot/slashtype-logseq) ([slashtype.co/logseq](https://slashtype.co/logseq))
 - **More Slashtype plugins:** [SiYuan](https://slashtype.co/siyuan) · [Flow Launcher (Windows)](https://github.com/founden-bot/slashtype-flow-launcher) · [PopClip (Mac)](https://slashtype.co/download/Slashtype.popclipextz)
+
+## January 2027 Renewal Switchers (TextExpander, Magical, PhraseExpress)
+
+- **1-click local snippet importer (CSV, `.textexpander`, Raycast JSON, Alfred, Espanso YAML):** https://slashtype.co/import-snippets
+- **Side-by-side 2027 savings calculator:** https://slashtype.co/savings-calculator
+- **Comparison guides:** [TextExpander alternative](https://slashtype.co/textexpander-alternative) · [Magical alternative for Mac & Windows](https://slashtype.co/magical-alternative-mac) · [PhraseExpress alternative](https://slashtype.co/phraseexpress-alternative)
+- **Pricing:** Free for 20 snippets on 1 computer · **$39 once for life** (5 computers) · **$99/yr flat Team Starter** (up to 10 computers through 31 March 2027) · **$240/yr flat Team** (25 computers).
