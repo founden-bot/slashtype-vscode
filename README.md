@@ -10,7 +10,7 @@ Expand `/keyword` text snippets inline inside **VS Code, Cursor, Windsurf, Posit
 - **Works offline without an account**: includes 4 ready developer templates (`/pr`, `/review`, `/bug`, `/adr`) and up to 20 free local snippets stored inside your editor.
 - **Built-in placeholders**: `{date}`, `{time}`, `{filename}`, `{clipboard}`, `{cursor}`, and `{selection}` (with **Slashtype: Insert Snippet**).
 - **Save selection as snippet**: highlight any code comment, prompt, or checklist and run **Slashtype: Save Selection or New Snippet**.
-- **One-click cloud sync**: run **Slashtype: Connect Library** to sync unlimited snippets across your editor, Mac, Windows, iPhone, Android, Slack, Gmail, Outlook, and browsers ($39 once Personal, or $240/year flat Team for up to 25 computers).
+- **One-click cloud sync**: run **Slashtype: Connect Library** to sync unlimited snippets across your editor, Mac, Windows, iPhone, Android, Slack, Gmail, Outlook, and browsers ($39 once Personal for 5 computers, $99/year flat Q1 Team Starter for 10 computers, or $240/year flat Team for up to 25 computers).
 
 ## Install
 
@@ -27,7 +27,7 @@ Expand `/keyword` text snippets inline inside **VS Code, Cursor, Windsurf, Posit
 
 ## Sync Across Every Editor & Desktop
 
-One Slashtype library ($39 once for up to 5 computers, or $240/year flat for 25-computer teams) syncs across [macOS](https://slashtype.co), [Windows](https://slashtype.co/windows), [VS Code / Cursor / Windsurf](https://marketplace.visualstudio.com/items?itemName=slashtype.slashtype), [JetBrains IDEs](https://slashtype.co/jetbrains), [Sublime Text](https://slashtype.co/sublime), [Neovim](https://slashtype.co/neovim), [Emacs](https://slashtype.co/emacs), [Slack](https://slashtype.co/slack), [Zendesk](https://slashtype.co/zendesk), [Intercom](https://slashtype.co/intercom), and [Gmail / Outlook](https://slashtype.co/outlook).
+One Slashtype library ($39 once for up to 5 computers, $99/year flat for 10-computer Q1 Team Starter, or $240/year flat for 25-computer teams) syncs across [macOS](https://slashtype.co), [Windows](https://slashtype.co/windows), [VS Code / Cursor / Windsurf](https://marketplace.visualstudio.com/items?itemName=slashtype.slashtype), [JetBrains IDEs](https://slashtype.co/jetbrains), [Sublime Text](https://slashtype.co/sublime), [Neovim](https://slashtype.co/neovim), [Emacs](https://slashtype.co/emacs), [Slack](https://slashtype.co/slack), [Zendesk](https://slashtype.co/zendesk), [Intercom](https://slashtype.co/intercom), and [Gmail / Outlook](https://slashtype.co/outlook).
 - **Obsidian (Desktop & Mobile):** [founden-bot/slashtype-obsidian](https://github.com/founden-bot/slashtype-obsidian) ([slashtype.co/obsidian](https://slashtype.co/obsidian))
 - **Logseq:** [founden-bot/slashtype-logseq](https://github.com/founden-bot/slashtype-logseq) ([slashtype.co/logseq](https://slashtype.co/logseq))
 - **More Slashtype plugins:** [SiYuan](https://slashtype.co/siyuan) · [Flow Launcher (Windows)](https://github.com/founden-bot/slashtype-flow-launcher) · [PopClip (Mac)](https://slashtype.co/download/Slashtype.popclipextz)
