@@ -133,19 +133,99 @@ assert.equal(edits.length, 1, "expected insertSnippet to edit active document");
 await registeredCommands.get("slashtype.newSnippet")();
 assert(store.get("slashtype.ownSnippets.v1").some((s) => s.keyword === "/hello" && s.text === "selected text"), "expected selection saved as /hello");
 
+// Pair from the actual command, as the browser returns from a free library
+// upgrade. Only this process knows these test snippets.
+const oldFetch = globalThis.fetch;
+const code = "DEMO-TEST", token = { isCancellationRequested: false };
+const origin = "https://slashtype.co";
+const pairUrl = origin + "/app/link/example?app=vscode&from=vscode";
+const remote = Array.from({ length: 20 }, (_, i) => ({ keyword: "/remote" + i, name: "Test", text: "T" + i }));
+let personal = false, uploads = 0, polls = 0, slowRead = null, delayFirst = false;
+const notices = [];
+mockVscode.window.showInformationMessage = async (msg, ...options) => {
+  notices.push(msg);
+  if (options.includes("Open browser")) {
+    assert(msg.includes(code));
+    return "Open browser";
+  }
+};
+mockVscode.window.showWarningMessage = async msg => { notices.push(msg); };
+mockVscode.window.showErrorMessage = msg => assert.fail(msg);
+mockVscode.window.withProgress = async (opts, callback) => callback({}, token);
+mockVscode.env.openExternal = async url => {
+  assert.equal(String(url), pairUrl);
+  return true;
+};
+globalThis.fetch = async (url, opts = {}) => {
+  const request = new Request(url, opts);
+  assert.equal(new URL(request.url).origin, origin);
+  assert.equal(request.credentials, "omit");
+  if (url.endsWith("/pair")) {
+    assert.equal((await request.formData()).get("app"), "vscode");
+    return Response.json({ url: pairUrl, code, secret: "f".repeat(64) });
+  }
+  if (url.endsWith("/poll")) {
+    assert.equal((await request.formData()).get("secret"), "f".repeat(64));
+    if (++polls === 1) token.isCancellationRequested = true;
+    return Response.json({ state: "ready", key: "editor-test" });
+  }
+  assert.equal(request.headers.get("authorization"), "Bearer editor-test");
+  if (request.method === "POST") {
+    const row = await request.json();
+    assert.equal(row.keyword, "/hello", "starter examples must stay in the editor");
+    uploads++;
+    remote.push(row);
+    return Response.json({ added: row }, { status: 201 });
+  }
+  if (delayFirst) {
+    delayFirst = false;
+    await new Promise(resolve => { slowRead = resolve; });
+  }
+  return Response.json({ snippets: remote, plan: { personal, free_snippets: personal ? null : 20 } });
+};
+const command = id => registeredCommands.get("slashtype." + id)();
+const locals = () => store.get("slashtype.ownSnippets.v1");
+await command("connectLibrary");
+assert.equal(secrets.size, 0, "a late response cannot connect after cancellation");
+token.isCancellationRequested = false;
+await command("connectLibrary");
+assert.equal(secrets.size, 1);
+assert(uploads === 0 && locals().some(s => s.keyword === "/hello"));
+assert(notices.some(s => s.includes("library is full")));
+personal = true;
+remote.push({ keyword: "/hello", name: "Different", text: "Already online" });
+await command("syncLibrary");
+assert.equal(uploads, 0);
+assert(locals().some(s => s.keyword === "/hello" && s.text === "selected text"));
+assert(notices.some(s => s.includes("local copy")));
+remote.pop();
+await command("syncLibrary");
+assert.equal(uploads, 1);
+assert(!locals().some(s => s.keyword === "/hello"));
+assert.equal(remote.at(-1).text, "selected text");
+delayFirst = true;
+const pending = command("syncLibrary");
+while (!slowRead) await new Promise(resolve => setImmediate(resolve));
+await command("disconnectLibrary");
+slowRead();
+await pending;
+assert.equal(secrets.size, 0);
+assert.equal(notices.at(-1), "Disconnected Slashtype library from this editor.");
+globalThis.fetch = oldFetch;
+console.log("PASS editor pairing, cancellation, limits, conflicts, upgrade, stale read after disconnect");
+
 for (const d of mockContext.subscriptions) {
   if (d && typeof d.dispose === "function") d.dispose();
 }
 console.log("PASS mock VS Code host E2E (activation, CompletionItemProvider, Insert & Save Selection)");
 
 // 4. Verify built .vsix archive structure
-const release = JSON.parse(readFileSync(join(root, "apps/shared/data/vscode-release.json"), "utf8"));
-const vsixPath = join(root, "apps/app/public/download/vscode", release.file);
+const vsixPath = join(here, "dist", "Slashtype.vsix");
 const names = JSON.parse(
   execFileSync("python3", ["-c", `import zipfile,json; z=zipfile.ZipFile(${JSON.stringify(vsixPath)}); print(json.dumps(z.namelist()))`], { encoding: "utf8" }),
 );
-for (const reqFile of ["[Content_Types].xml", "extension.vsixmanifest", "extension/package.json", "extension/dist/extension.js", "extension/dist/core.js", "extension/icon.png", "extension/readme.md", "extension/changelog.md", "extension/LICENSE.txt"]) {
+for (const reqFile of ["[Content_Types].xml", "extension.vsixmanifest", "extension/package.json", "extension/dist/extension.js", "extension/dist/core.js", "extension/dist/client.cjs", "extension/icon.png", "extension/readme.md", "extension/changelog.md", "extension/LICENSE.txt"]) {
   assert(names.includes(reqFile), `.vsix missing required entry: ${reqFile}`);
 }
-console.log(`PASS .vsix archive audit (${release.file}, ${release.bytes} bytes)`);
+console.log("PASS .vsix archive audit");
 console.log("ALL VSCODE EXTENSION TESTS PASSED");

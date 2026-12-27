@@ -26,10 +26,9 @@ const STORAGE_OWN = "slashtype.ownSnippets.v1";
 const SECRET_KEY = "slashtype.appKey.v1";
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 
-function apiBase() {
-  const cfg = vscode.workspace.getConfiguration("slashtype");
-  return String(cfg.get("apiBase") || "https://slashtype.co").replace(/\/+$/, "");
-}
+// A project cannot choose where a user's app key goes.
+const SITE = "https://slashtype.co";
+const client = require("./client.cjs")("vscode", SITE);
 
 function inlineEnabled() {
   const cfg = vscode.workspace.getConfiguration("slashtype");
@@ -70,53 +69,64 @@ function activate(context) {
     updateStatusBar();
   }
 
-  async function fetchCloudLibrary(silent = true) {
-    const key = await context.secrets.get(SECRET_KEY);
-    if (!key) {
-      cloud = null;
-      updateStatusBar();
-      return "none";
-    }
+  let reading = 0;
+  let pairing = 0;
+  let connecting = false;
+
+  async function fetchCloudLibrary(silent = true, move = false) {
+    const request = ++reading;
+    const current = () => reading === request;
     try {
-      const res = await fetch(`${apiBase()}/api/v1/snippets`, {
-        headers: { Authorization: `Bearer ${key}` },
-      });
-      if (res.status === 401) {
-        await context.secrets.delete(SECRET_KEY);
+      const key = await context.secrets.get(SECRET_KEY);
+      if (!current()) return "stale";
+      if (!key) {
         cloud = null;
         updateStatusBar();
-        if (!silent) vscode.window.showWarningMessage("Slashtype library key was revoked. Run 'Slashtype: Connect Library' to reconnect.");
+        return "none";
+      }
+      const result = move ? await client.sync(key, own.slice(), STARTERS, current) : { library: await client.read(key) };
+      if (!current()) return "stale";
+      cloud = result.library;
+      if (!cloud) {
+        updateStatusBar();
+        await context.secrets.delete(SECRET_KEY);
+        if (!silent) vscode.window.showWarningMessage("Library key turned off. Run Slashtype: Connect Library to reconnect.");
         return "revoked";
       }
-      if (!res.ok) return "error";
-      const data = await res.json();
-      cloud = {
-        personal: Boolean(data && data.personal),
-        snippets: Array.isArray(data && data.snippets) ? data.snippets : [],
-      };
+      if (result.confirmed?.size) await saveOwn(own.filter(s => !result.confirmed.has(s)));
+      if (!current()) return "stale";
       updateStatusBar();
       return "ok";
-    } catch (_e) {
-      return "error";
+    } catch {
+      return current() ? "error" : "stale";
     }
   }
 
-  async function migrateOwnToCloud(key) {
-    if (!own.length) return;
-    const remaining = [];
-    for (const s of own) {
-      try {
-        const res = await fetch(`${apiBase()}/api/v1/snippets`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ keyword: s.keyword, name: s.name || "", text: s.text }),
-        });
-        if (!res.ok && res.status !== 409) remaining.push(s);
-      } catch (_e) {
-        remaining.push(s);
+  async function syncNow() {
+    const state = await fetchCloudLibrary(false, true);
+    if (state === "ok") {
+      const pending = own.filter(s => !STARTERS.some(t => s.keyword === t.keyword && s.text === t.text));
+      const conflicts = pending.filter(s => cloud.snippets.some(t => t.keyword === s.keyword));
+      if (pending.length > conflicts.length && cloud.limit != null && cloud.snippets.length >= cloud.limit) {
+        return showLimit("Your library is full. The remaining snippets are still saved in this editor.");
       }
+      if (conflicts.length) {
+        vscode.window.showInformationMessage("Synced. A shortcut already had different text online. Disconnect to use the local copy.");
+      } else if (pending.length) {
+        vscode.window.showWarningMessage("Some snippets are still local. Run Sync Library Now to retry.");
+      } else {
+        vscode.window.showInformationMessage(`Synced ${cloud.snippets.length} snippets from your library.`);
+      }
+    } else if (state === "none") {
+      vscode.window.showInformationMessage("Run Slashtype: Connect Library to sync across devices.");
+    } else if (state === "error") {
+      vscode.window.showWarningMessage("Could not load your library. Run Sync Library Now to retry.");
     }
-    await saveOwn(remaining);
+  }
+
+  async function showLimit(message) {
+    const choice = await vscode.window.showWarningMessage(message, "See plans");
+    if (choice === "See plans") await vscode.env.openExternal(vscode.Uri.parse(SITE + "/app/plan?utm_source=vscode"));
   }
 
   async function resolveText(raw, editor) {
@@ -226,14 +236,11 @@ function activate(context) {
       const key = await context.secrets.get(SECRET_KEY);
       if (key) {
         try {
-          const res = await fetch(`${apiBase()}/api/v1/snippets`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ keyword, name: name.trim(), text }),
-          });
-          const body = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            vscode.window.showWarningMessage(body.error || "Could not save snippet to your Slashtype library.");
+          const result = await client.add(key, { keyword, name: name.trim(), text });
+          if (key !== await context.secrets.get(SECRET_KEY)) return;
+          if (!result.ok) {
+            if (result.status === 403) return showLimit("Your free library is full. Upgrade to save more snippets.");
+            vscode.window.showWarningMessage(result.error || "Could not save snippet to your Slashtype library.");
             return;
           }
           await fetchCloudLibrary(true);
@@ -262,71 +269,66 @@ function activate(context) {
     }),
   );
 
-  // 4. Command: Connect Library (1-click browser pairing via /api/apps/pair)
+  // Keep the code in the editor. Never put it in a browser URL.
   context.subscriptions.push(
     vscode.commands.registerCommand("slashtype.connectLibrary", async () => {
+      if (connecting) return;
+      const attempt = ++pairing;
+      connecting = true;
       try {
-        const fd = new FormData();
-        fd.set("app", "vscode");
-        fd.set("from", "vscode");
-        const res = await fetch(`${apiBase()}/api/apps/pair`, { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok || !data.code || !data.claim) {
-          vscode.window.showErrorMessage("Could not start Slashtype pairing. Please try again.");
+        if (await context.secrets.get(SECRET_KEY)) {
+          return await syncNow();
+        }
+        const pair = await client.start();
+        if (attempt !== pairing) return;
+        const open = await vscode.window.showInformationMessage(
+          `Your Slashtype code is ${pair.code}`,
+          { modal: true, detail: "Enter it on the next page. Connecting adds your saved snippets to your library where space allows." },
+          "Open browser",
+        );
+        if (open !== "Open browser" || attempt !== pairing) return;
+        if (!await vscode.env.openExternal(vscode.Uri.parse(pair.url))) {
+          vscode.window.showErrorMessage("Could not open your browser. Run Connect Library to try again.");
           return;
         }
-        const pairUrl = data.url || `${apiBase()}/app/link/${encodeURIComponent(data.code)}?app=vscode&from=vscode`;
-        await vscode.env.openExternal(vscode.Uri.parse(pairUrl));
-
-        await vscode.window.withProgress(
-          {
-            location: vscode.ProgressLocation.Notification,
-            title: `Slashtype: approve pairing code ${data.code} in your browser...`,
-            cancellable: true,
-          },
-          async (_progress, token) => {
-            for (let i = 0; i < 120; i++) {
-              if (token.isCancellationRequested) return;
-              await new Promise((r) => setTimeout(r, 2500));
-              if (token.isCancellationRequested) return;
-              try {
-                const pr = await fetch(`${apiBase()}/api/apps/pair/poll`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ secret: data.claim }),
-                });
-                const pd = await pr.json();
-                if (pd && pd.key) {
-                  await context.secrets.store(SECRET_KEY, pd.key);
-                  await migrateOwnToCloud(pd.key);
-                  await fetchCloudLibrary(true);
-                  vscode.window.showInformationMessage(`Connected Slashtype library (${allSnippets().length} snippets synced).`);
-                  return;
-                }
-              } catch (_e) {}
-            }
-            vscode.window.showWarningMessage("Slashtype pairing timed out. Run 'Slashtype: Connect Library' to try again.");
-          },
-        );
-      } catch (_e) {
-        vscode.window.showErrorMessage("Could not reach slashtype.co to start pairing.");
+        if (attempt !== pairing) return;
+        await vscode.window.withProgress({
+          location: vscode.ProgressLocation.Notification,
+          title: `Slashtype: enter ${pair.code} in the browser`,
+          cancellable: true,
+        }, async (_progress, token) => {
+          const cancelled = () => token.isCancellationRequested || attempt !== pairing;
+          for (let i = 0; i < 120; i++) {
+            await new Promise(resolve => setTimeout(resolve, 2500));
+            if (cancelled()) return;
+            const result = await client.poll(pair).catch(() => null);
+            if (cancelled()) return;
+            if (!result || result.state === "waiting") continue;
+            if (!result.key) break;
+            reading++;
+            await context.secrets.store(SECRET_KEY, result.key);
+            if (attempt !== pairing) return;
+            await syncNow();
+            return;
+          }
+          vscode.window.showWarningMessage("Pairing timed out. Run Connect Library to get another code.");
+        });
+      } catch {
+        if (attempt === pairing) vscode.window.showErrorMessage("Could not connect your library. Please try again.");
+      } finally {
+        if (attempt === pairing) connecting = false;
       }
     }),
   );
 
-  // 5. Command: Sync Library Now
-  context.subscriptions.push(
-    vscode.commands.registerCommand("slashtype.syncLibrary", async () => {
-      const state = await fetchCloudLibrary(false);
-      if (state === "ok") vscode.window.showInformationMessage(`Slashtype synced (${allSnippets().length} snippets).`);
-      else if (state === "none") vscode.window.showInformationMessage("No Slashtype library connected. Run 'Slashtype: Connect Library' to sync across devices.");
-      else if (state === "error") vscode.window.showWarningMessage("Could not reach slashtype.co right now.");
-    }),
-  );
+  context.subscriptions.push(vscode.commands.registerCommand("slashtype.syncLibrary", syncNow));
 
   // 6. Command: Disconnect Library
   context.subscriptions.push(
     vscode.commands.registerCommand("slashtype.disconnectLibrary", async () => {
+      pairing++;
+      connecting = false;
+      reading++;
       await context.secrets.delete(SECRET_KEY);
       cloud = null;
       updateStatusBar();
@@ -337,14 +339,14 @@ function activate(context) {
   // 7. Command: Open Web Library
   context.subscriptions.push(
     vscode.commands.registerCommand("slashtype.openLibrary", async () => {
-      await vscode.env.openExternal(vscode.Uri.parse(`${apiBase()}/app?utm_source=vscode`));
+      await vscode.env.openExternal(vscode.Uri.parse(`${SITE}/app?utm_source=vscode`));
     }),
   );
 
   updateStatusBar();
   fetchCloudLibrary(true);
   syncTimer = setInterval(() => {
-    fetchCloudLibrary(true);
+    if (!connecting) fetchCloudLibrary(true);
   }, SYNC_INTERVAL_MS);
   context.subscriptions.push({ dispose: () => clearInterval(syncTimer) });
 }
