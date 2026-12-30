@@ -26,3 +26,9 @@ Connecting adds the snippets you saved in this editor to your library as space a
 - Never logs keystrokes.
 - Stores your read-and-add library key in VS Code's OS-backed `SecretStorage` (never plaintext in `settings.json`).
 - Full security & privacy details: [slashtype.co/security](https://slashtype.co/security).
+
+## Direct Checkout & Offline Clipboard (January 2027)
+
+- **Solo Pro Lifetime (New Year offer through Jan 31, 2027):** [**$19 once with code `NEWYEAR27`**](https://slashtype.co/deal/newyear?utm_source=github-vscode&utm_medium=repo&utm_campaign=direct-workflow-pull-jan27) (regularly $39) — unlimited snippets across up to 5 Mac or Windows computers plus browser, Gmail, Outlook, iPhone, and Android companions.
+- **Team Starter (flat rate through Mar 31, 2027):** [**$99/year flat**](https://slashtype.co/teams?utm_source=github-vscode&utm_medium=repo&utm_campaign=direct-workflow-pull-jan27) for up to 10 computers & 10 people (shared team library + private snippets per teammate, zero per-seat fees).
+- **Slashtype Clipboard for Mac:** [**$4.99 once**](https://slashtype.co/clipboard-manager-for-mac?utm_source=github-vscode&utm_medium=repo&utm_campaign=direct-workflow-pull-jan27) (7-day free trial) — pure native Swift clipboard history & saved texts with zero network permission and automatic password-manager exclusion.
