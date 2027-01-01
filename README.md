@@ -32,3 +32,11 @@ Connecting adds the snippets you saved in this editor to your library as space a
 - **Solo Pro Lifetime (New Year offer through Jan 31, 2027):** [**$19 once with code `NEWYEAR27`**](https://slashtype.co/deal/newyear?utm_source=github-vscode&utm_medium=repo&utm_campaign=direct-workflow-pull-jan27) (regularly $39) — unlimited snippets across up to 5 Mac or Windows computers plus browser, Gmail, Outlook, iPhone, and Android companions.
 - **Team Starter (flat rate through Mar 31, 2027):** [**$99/year flat**](https://slashtype.co/teams?utm_source=github-vscode&utm_medium=repo&utm_campaign=direct-workflow-pull-jan27) for up to 10 computers & 10 people (shared team library + private snippets per teammate, zero per-seat fees).
 - **Slashtype Clipboard for Mac:** [**$4.99 once**](https://slashtype.co/clipboard-manager-for-mac?utm_source=github-vscode&utm_medium=repo&utm_campaign=direct-workflow-pull-jan27) (7-day free trial) — pure native Swift clipboard history & saved texts with zero network permission and automatic password-manager exclusion.
+
+## Ready-to-Import Developer Desk Bundle (26 Shortcuts, CC BY 4.0)
+
+Load a complete engineering workflow in 1 click after connecting — including `/devpr`, `/devlgtm`, `/devnit`, `/devblk`, `/devrepro`, `/devinc`, `/devpm`, `/devrfc`, `/devadr`, `/devsql`, `/devexp`, `/devcurl`, `/devk8s`, `/devdkr`, `/devreb`, `/devoncl`, and `/devmig` with Tab-through `[blanks]` and `{date}` / `{clipboard}` / `{cursor}` placeholders:
+
+- **Preview & 1-click import:** [Complete Developer & Engineering Desk (26 shortcuts)](https://slashtype.co/snippet-packs/complete-developer-desk?utm_source=github&utm_medium=ide-readme)
+- **Migrate existing TextExpander, Raycast, Alfred, Espanso, or Text Blaze snippets (no account needed to test):** [slashtype.co/import-snippets](https://slashtype.co/import-snippets?utm_source=github&utm_medium=ide-readme)
+- **No-subscription pricing:** Free forever for 20 snippets on 1 computer; **$39 once for life** (**$19 New Year offer through Jan 31, 2027** at [slashtype.co/deal/newyear](https://slashtype.co/deal/newyear?utm_source=github&utm_medium=ide-readme)) for unlimited snippets across up to 5 Macs & Windows PCs, or **$99/yr flat** for 10-computer teams ([slashtype.co/switch](https://slashtype.co/switch?utm_source=github&utm_medium=ide-readme)).
